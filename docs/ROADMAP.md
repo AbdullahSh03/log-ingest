@@ -77,20 +77,26 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 
 ## Phase 4 — POST /logs
 
-**Status:** next
+**Status:** done  
+**Commits:**
+
+- `aa29109` `feat: implement log ingestion endpoint`
+- `test: add ingestion integration tests` (this commit)
 
 **Goal:** Ingest a batch. Validate the body, validate each log, store only valid rows, return accepted/rejected.
 
-**Do not** optimize for 15k/sec yet. Simple reliable inserts are enough.
+**Shipped:**
 
-**Commit:** `feat: implement log ingestion endpoint`  
-**Tests:** `test: add ingestion integration tests`
+- `POST /logs` → controller → service → repository
+- Per-entry validation; mixed batches keep valid rows
+- Parameterized multi-row `INSERT` (not `COPY`)
+- Integration tests: valid batch, mixed batch, malformed JSON, invalid envelope, all-invalid, nested/array attributes, batch size 1000
 
 ---
 
 ## Phase 5 — GET /logs
 
-**Status:** pending
+**Status:** next
 
 Start with no filters, then add `service`, `level`, `since`, `until`, `attr.*`, `q`, `limit`, `cursor` one at a time.
 
