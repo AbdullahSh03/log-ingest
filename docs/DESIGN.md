@@ -97,4 +97,6 @@ The HTTP process starts a background timer after the server is listening. Each p
 - Valid rows are inserted with a single parameterized `INSERT`
 - Response: `{ "accepted": number, "rejected": [{ "index", "reason" }] }`
 
+Measured Phase 10 numbers live in [`BENCHMARKS.md`](BENCHMARKS.md). Do not treat them as the 1 CPU / 1 GB evaluation box.
+
 Phase status, goals, and commits live in [`ROADMAP.md`](ROADMAP.md). Update that file when a phase closes.

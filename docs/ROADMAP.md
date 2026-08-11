@@ -184,17 +184,23 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 
 ## Phase 10 — Performance baseline
 
-**Status:** next
+**Status:** done  
+**Commit:** recorded in [`BENCHMARKS.md`](BENCHMARKS.md)
 
-Load 10K → 100K → 500K → 1M. Measure ingestion, query, aggregation, CPU, RAM **before** changing anything.
+**Goal:** Load 10K → 100K → 500K → 1M. Measure ingestion, query, aggregation, CPU, RAM **before** changing anything.
 
-No commit required until an optimization lands.
+**Shipped:**
+
+- Repeatable harness: `npx tsx scripts/bench.ts <count>`
+- Baseline: ingest ~62k logs/s at 1M on this host (uncapped Docker)
+- Pain points: `service+level` (p95 543ms), JSONB attr filter (p95 125ms), aggregation (p95 194ms) at 1M
+- No service code was changed to improve these numbers
 
 ---
 
 ## Phase 11 — Optimize ingestion
 
-**Status:** pending
+**Status:** next
 
 Compare single INSERT vs multi-row INSERT vs `COPY`. Keep the winner that was measured.
 
