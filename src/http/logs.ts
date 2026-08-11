@@ -1,0 +1,27 @@
+import type { FastifyInstance } from 'fastify';
+import type { Pool } from 'pg';
+import { z } from 'zod';
+import { ingestLogs } from '../logs/log.service';
+
+const MAX_BATCH_SIZE = 1000;
+
+const ingestBodySchema = z.object({
+  logs: z.array(z.unknown()),
+});
+
+export function registerLogRoutes(app: FastifyInstance, pool: Pool): void {
+  app.post('/logs', async (request, reply) => {
+    const parsed = ingestBodySchema.safeParse(request.body);
+
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid request body' });
+    }
+
+    if (parsed.data.logs.length > MAX_BATCH_SIZE) {
+      return reply.code(400).send({ error: 'batch too large' });
+    }
+
+    const result = await ingestLogs(pool, parsed.data.logs);
+    return reply.code(200).send(result);
+  });
+}

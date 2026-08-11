@@ -62,4 +62,13 @@ Each log is validated independently. A mixed batch keeps the valid entries and r
 - Attribute values may be string, number, boolean, null, or nested object
 - Arrays are rejected (top-level `attributes` or any nested value)
 
+## Ingestion
+
+`POST /logs` accepts `{ "logs": [ ... ] }`.
+
+- Top-level body errors (missing `logs`, not an array, more than 1000 entries, malformed JSON) return **400** and store nothing
+- Each entry is validated independently
+- Valid rows are inserted with a single parameterized `INSERT`
+- Response: `{ "accepted": number, "rejected": [{ "index", "reason" }] }`
+
 Phase status, goals, and commits live in [`ROADMAP.md`](ROADMAP.md). Update that file when a phase closes.
