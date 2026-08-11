@@ -62,6 +62,22 @@ Each log is validated independently. A mixed batch keeps the valid entries and r
 - Attribute values may be string, number, boolean, null, or nested object
 - Arrays are rejected (top-level `attributes` or any nested value)
 
+## Query
+
+`GET /logs` lists stored logs, newest first (`timestamp DESC, id DESC`).
+
+Filters are freely combinable and always bound as SQL parameters:
+
+- `service`, `level`
+- `since`, `until` (ISO-8601 with timezone)
+- `q` (case-insensitive message contains; `%` / `_` are escaped)
+- `attr.<path>` (JSONB text lookup, including nested paths like `attr.user.id`)
+- `limit` (default 100, max 1000)
+
+Cursor pagination is Phase 6. Unknown query keys are rejected.
+
+Response: `{ "logs": [{ id, timestamp, level, service, message, attributes }] }`.
+
 ## Ingestion
 
 `POST /logs` accepts `{ "logs": [ ... ] }`.

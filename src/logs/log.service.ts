@@ -1,5 +1,7 @@
 import type { Pool } from 'pg';
-import { insertLogs } from './log.repository';
+import type { LogRow } from '../db/types';
+import { findLogs, insertLogs } from './log.repository';
+import type { LogQuery } from './log.query';
 import { validateLogBatch, type RejectedLog } from './log.validator';
 
 export type IngestResult = {
@@ -16,4 +18,8 @@ export async function ingestLogs(
   const inserted = await insertLogs(pool, accepted);
 
   return { accepted: inserted, rejected };
+}
+
+export async function queryLogs(pool: Pool, query: LogQuery): Promise<LogRow[]> {
+  return findLogs(pool, query);
 }

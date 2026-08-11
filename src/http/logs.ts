@@ -1,7 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { z } from 'zod';
-import { ingestLogs } from '../logs/log.service';
+import type { LogRow } from '../db/types';
+import { parseLogQuery } from '../logs/log.query';
+import { ingestLogs, queryLogs } from '../logs/log.service';
 
 const MAX_BATCH_SIZE = 1000;
 
@@ -24,4 +26,26 @@ export function registerLogRoutes(app: FastifyInstance, pool: Pool): void {
     const result = await ingestLogs(pool, parsed.data.logs);
     return reply.code(200).send(result);
   });
+
+  app.get('/logs', async (request, reply) => {
+    const parsed = parseLogQuery(request.query);
+
+    if (!parsed.ok) {
+      return reply.code(400).send({ error: parsed.reason });
+    }
+
+    const logs = await queryLogs(pool, parsed.value);
+    return reply.code(200).send({ logs: logs.map(toPublicLog) });
+  });
+}
+
+function toPublicLog(row: LogRow) {
+  return {
+    id: row.id,
+    timestamp: row.timestamp.toISOString(),
+    level: row.level,
+    service: row.service,
+    message: row.message,
+    attributes: row.attributes,
+  };
 }
