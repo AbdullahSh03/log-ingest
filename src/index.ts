@@ -2,6 +2,7 @@ import { buildApp } from './app';
 import { loadConfig } from './config';
 import { migrate } from './db/migrate';
 import { createPool, ping } from './db/pool';
+import { startRetentionWorker } from './logs/retention.worker';
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -24,9 +25,22 @@ async function main(): Promise<void> {
   }
 
   const app = buildApp(pool);
+  const retention =
+    config.RETENTION_DAYS > 0
+      ? startRetentionWorker(
+          pool,
+          {
+            retentionDays: config.RETENTION_DAYS,
+            intervalMs: config.RETENTION_INTERVAL_MS,
+            batchSize: config.RETENTION_BATCH_SIZE,
+          },
+          app.log,
+        )
+      : undefined;
 
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'shutting down');
+    retention?.stop();
     await app.close();
     await pool.end();
     process.exit(0);

@@ -35,7 +35,7 @@ HTTP handlers parse and validate input. Services own use cases. Repositories own
 
 - **Attributes** → PostgreSQL `JSONB` (arbitrary keys without schema changes). Top-level value must be a JSON object; nested objects are allowed.
 - **Pagination** → opaque cursor of `timestamp` + `id`, ordered `timestamp DESC, id DESC`. SQL seek: `(timestamp, id) < (cursor_ts, cursor_id)`. Fetch `limit + 1` to decide `next_cursor`.
-- **Retention** → background worker, not request-path deletes
+- **Retention** → background worker, not request-path deletes. Cutoff is event `timestamp` older than `RETENTION_DAYS`. Deletes run in batches (`RETENTION_BATCH_SIZE`) on `RETENTION_INTERVAL_MS`. `RETENTION_DAYS=0` disables the worker. Partitioning waits for Phase 13.
 
 ## Schema
 
@@ -83,6 +83,10 @@ Response: `{ "logs": [...], "next_cursor": string | null }`.
 `GET /logs/aggregate` requires `bucket` (`1m` | `5m` | `1h` | `1d`), `since`, and `until`. Optional `group_by=service|level`. The same list filters (`service`, `level`, `q`, `attr.*`) apply.
 
 Buckets use PostgreSQL `date_bin` with a whitelist interval. Empty windows return `{ "buckets": [] }`. Grouped rows include `group`.
+
+## Retention
+
+The HTTP process starts a background timer after the server is listening. Each pass deletes rows with `timestamp < now - RETENTION_DAYS` in `LIMIT` batches so a single statement does not lock the whole table. Ingestion and query paths never trigger deletes.
 
 ## Ingestion
 

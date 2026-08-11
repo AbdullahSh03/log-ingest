@@ -155,3 +155,25 @@ function appendFilterConditions(
     conditions.push(`attributes #>> ${pathPlaceholder} = $${values.length}`);
   }
 }
+
+export async function deleteExpiredLogs(
+  pool: Pool,
+  cutoff: Date,
+  batchSize: number,
+): Promise<number> {
+  const result = await pool.query(
+    `
+      DELETE FROM logs
+      WHERE id IN (
+        SELECT id
+        FROM logs
+        WHERE timestamp < $1
+        ORDER BY timestamp ASC, id ASC
+        LIMIT $2
+      )
+    `,
+    [cutoff, batchSize],
+  );
+
+  return result.rowCount ?? 0;
+}

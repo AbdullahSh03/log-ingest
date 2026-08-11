@@ -23,6 +23,9 @@ services:
       PORT: '8080'
       DATABASE_URL: postgresql://logingest:logingest@postgres:5432/logingest
       NODE_ENV: production
+      RETENTION_DAYS: '30'
+      RETENTION_INTERVAL_MS: '3600000'
+      RETENTION_BATCH_SIZE: '1000'
     depends_on:
       postgres:
         condition: service_healthy
