@@ -115,18 +115,26 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 
 ## Phase 6 — Cursor pagination
 
-**Status:** next
+**Status:** done  
+**Commits:**
 
-`limit` + `cursor`. Sort `timestamp DESC, id DESC`. Same timestamp must not duplicate or skip rows.
+- `6f2daa4` `feat: add cursor-based log pagination`
+- `test: cover pagination edge cases`
 
-**Commit:** `feat: add cursor-based log pagination`  
-**Tests:** `test: cover pagination edge cases`
+**Goal:** `limit` + `cursor`. Sort `timestamp DESC, id DESC`. Same timestamp must not duplicate or skip rows.
+
+**Shipped:**
+
+- Opaque base64url cursor of `{ timestamp, id }`
+- Seek: `(timestamp, id) < (cursor_ts, cursor_id)`
+- `next_cursor` from `limit + 1` fetch; null on the last page
+- Tests: first/second/last page, duplicate timestamps, invalid/malformed cursors
 
 ---
 
 ## Phase 7 — GET /logs/aggregate
 
-**Status:** pending
+**Status:** next
 
 Time buckets `1m`, `5m`, `1h`, `1d`, then `group_by=service` and `group_by=level`.
 

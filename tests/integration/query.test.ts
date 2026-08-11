@@ -123,7 +123,7 @@ describe('GET /logs', () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ logs: [] });
+    expect(response.json()).toEqual({ logs: [], next_cursor: null });
   });
 
   it('rejects invalid query parameters', async () => {
