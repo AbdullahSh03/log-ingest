@@ -153,17 +153,22 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 
 ## Phase 8 — Retention
 
-**Status:** next
+**Status:** done  
+**Commit:** `fff4e44` `feat: add configurable log retention`
 
-Configurable `RETENTION_DAYS` (default 30). Background worker, not request-path deletes. Straightforward deletes first; partitioning only if Phase 13 measurements require it.
+**Goal:** Configurable `RETENTION_DAYS` (default 30). Background worker, not request-path deletes. Straightforward deletes first; partitioning only if Phase 13 measurements require it.
 
-**Commit:** `feat: add configurable log retention`
+**Shipped:**
+
+- Env: `RETENTION_DAYS`, `RETENTION_INTERVAL_MS`, `RETENTION_BATCH_SIZE`
+- Batched `DELETE` by event `timestamp`; `0` disables the worker
+- Worker runs beside the HTTP server and does not overlap passes
 
 ---
 
 ## Phase 9 — Testing
 
-**Status:** pending
+**Status:** next
 
 Expand unit + integration coverage: malformed JSON, mixed batches, invalid cursor, empty results, invalid dates/level, `limit > 1000`, nested attributes.
 
