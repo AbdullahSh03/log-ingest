@@ -62,6 +62,4 @@ Each log is validated independently. A mixed batch keeps the valid entries and r
 - Attribute values may be string, number, boolean, null, or nested object
 - Arrays are rejected (top-level `attributes` or any nested value)
 
-## Phase 3 scope
-
-Per-entry validation works in unit tests. Ingestion (`POST /logs`) comes next.
+Phase status, goals, and commits live in [`ROADMAP.md`](ROADMAP.md). Update that file when a phase closes.

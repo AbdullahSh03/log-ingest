@@ -1,0 +1,18 @@
+---
+description: Close each build phase in docs/ROADMAP.md before starting the next one
+alwaysApply: true
+---
+
+# Phase workflow
+
+Work one phase at a time from [docs/ROADMAP.md](docs/ROADMAP.md).
+
+When a phase is finished:
+
+1. Mark it **done** in `docs/ROADMAP.md`.
+2. Write what shipped and the commit hash(es).
+3. Set the following phase to **next**.
+4. Include the roadmap update in that phase's commit.
+5. Do not start the next phase in the same change.
+
+When starting a phase, follow the Goal / Commit lines already in the roadmap. Do not optimize ingestion, indexes, or retention before Phases 11–13.

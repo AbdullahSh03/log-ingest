@@ -1,0 +1,223 @@
+# Build roadmap
+
+Correct first, then fast. Do not start a later phase until the current one is done and this file is updated.
+
+## How to close a phase
+
+1. Finish the work and tests for that phase only.
+2. Update this file: status, what shipped, commit(s).
+3. Commit the phase (and this roadmap update) with the message listed below.
+4. Stop. Do not pull the next phase into the same change.
+
+---
+
+## Phase 0 — Freeze the design
+
+**Status:** done
+
+Frozen in [`DESIGN.md`](DESIGN.md):
+
+- TypeScript, Fastify, PostgreSQL, `pg` + parameterized SQL, Zod, Vitest, Docker Compose, GitHub Actions
+- Layers: HTTP controller → service → repository → PostgreSQL
+- Attributes → JSONB; pagination → timestamp + id; retention → background worker
+- No Redis, Kafka, RabbitMQ, or Kubernetes until Phase 10+ and only with measurements
+
+---
+
+## Phase 1 — Create the project
+
+**Status:** done  
+**Commit:** `9903024` `feat: initialize TypeScript service with Docker Compose`
+
+**Goal:** `docker compose up` then `GET /health` returns 200 after PostgreSQL is reachable.
+
+**Shipped:**
+
+- Fastify app, Zod env config, `pg` pool
+- Compose: app `:8080`, Postgres `:5432`
+- `/health` pings the database (`SELECT 1`)
+- App does not listen if Postgres is down
+
+---
+
+## Phase 2 — Database schema
+
+**Status:** done  
+**Commit:** `348bb99` `feat: add logs schema and database migrations`
+
+**Goal:** `logs` table exists; migrations run automatically on startup; `/health` is 200 only after the schema is applied.
+
+**Shipped:**
+
+- SQL migrations in `migrations/`, runner in `src/db/migrate.ts`
+- `logs` table: `id`, `timestamp`, `level`, `service`, `message`, `attributes` (JSONB), `created_at`
+- Constraints: enum level, non-empty service/message, attributes must be a JSON object
+- Initial index: `(timestamp DESC, id DESC)`
+- Startup: connect → migrate → listen
+
+---
+
+## Phase 3 — Log validation
+
+**Status:** done  
+**Commits:**
+
+- `16cc1c0` `feat: add structured log validation`
+- `3137786` `test: cover log validation edge cases`
+
+**Goal:** Validate each log independently. A mixed batch keeps valid entries and records `{ index, reason }` for invalid ones.
+
+**Shipped:**
+
+- `src/logs/log.validator.ts` + Vitest coverage
+- Rejects invalid/future timestamps, invalid level, empty service/message, array attributes, invalid attribute values
+- Accepts nested attribute objects
+
+---
+
+## Phase 4 — POST /logs
+
+**Status:** next
+
+**Goal:** Ingest a batch. Validate the body, validate each log, store only valid rows, return accepted/rejected.
+
+**Do not** optimize for 15k/sec yet. Simple reliable inserts are enough.
+
+**Commit:** `feat: implement log ingestion endpoint`  
+**Tests:** `test: add ingestion integration tests`
+
+---
+
+## Phase 5 — GET /logs
+
+**Status:** pending
+
+Start with no filters, then add `service`, `level`, `since`, `until`, `attr.*`, `q`, `limit`, `cursor` one at a time.
+
+Query building stays out of the HTTP handler. Parameterized SQL only.
+
+**Commits:** `feat: implement log query endpoint` then `feat: add combinable log filters`
+
+---
+
+## Phase 6 — Cursor pagination
+
+**Status:** pending
+
+`limit` + `cursor`. Sort `timestamp DESC, id DESC`. Same timestamp must not duplicate or skip rows.
+
+**Commit:** `feat: add cursor-based log pagination`  
+**Tests:** `test: cover pagination edge cases`
+
+---
+
+## Phase 7 — GET /logs/aggregate
+
+**Status:** pending
+
+Time buckets `1m`, `5m`, `1h`, `1d`, then `group_by=service` and `group_by=level`.
+
+**Commit:** `feat: implement time-bucketed log aggregation`  
+**Tests:** `test: add aggregation tests`
+
+---
+
+## Phase 8 — Retention
+
+**Status:** pending
+
+Configurable `RETENTION_DAYS` (default 30). Background worker, not request-path deletes. Straightforward deletes first; partitioning only if Phase 13 measurements require it.
+
+**Commit:** `feat: add configurable log retention`
+
+---
+
+## Phase 9 — Testing
+
+**Status:** pending
+
+Expand unit + integration coverage: malformed JSON, mixed batches, invalid cursor, empty results, invalid dates/level, `limit > 1000`, nested attributes.
+
+**Commit:** `test: expand API and edge case coverage`
+
+---
+
+## Phase 10 — Performance baseline
+
+**Status:** pending
+
+Load 10K → 100K → 500K → 1M. Measure ingestion, query, aggregation, CPU, RAM **before** changing anything.
+
+No commit required until an optimization lands.
+
+---
+
+## Phase 11 — Optimize ingestion
+
+**Status:** pending
+
+Compare single INSERT vs multi-row INSERT vs `COPY`. Keep the winner that was measured.
+
+**Commit:** `perf: optimize batched log ingestion`
+
+---
+
+## Phase 12 — Optimize indexes
+
+**Status:** pending
+
+`EXPLAIN ANALYZE` the real query shapes. Add indexes only with evidence. Every index costs ingest.
+
+**Commit:** `perf: optimize indexes for query workload`
+
+---
+
+## Phase 13 — Retention optimization
+
+**Status:** pending
+
+Run retention while ingesting. Watch locks, bloat, ingest degradation. Partition only if it helps.
+
+**Commit:** `perf: optimize retention for time-based data`
+
+---
+
+## Phase 14 — CI
+
+**Status:** pending
+
+GitHub Actions: install, lint, typecheck, unit tests, integration tests, build, Docker smoke test.
+
+**Commit:** `ci: add build test and Docker validation pipeline`
+
+---
+
+## Phase 15 — README
+
+**Status:** pending
+
+Document architecture, schema, indexes, JSONB, cursors, ingest, retention, measurements, trade-offs, limits.
+
+---
+
+## Phase 16 — Optional /metrics
+
+**Status:** pending (only after 1–15)
+
+Operational counters and durations. Not required.
+
+---
+
+## Phase 17 — Final load test
+
+**Status:** pending
+
+~1M rows + ~15k logs/sec + queries + aggregation. Record p50/p95/p99, CPU, RAM, errors.
+
+---
+
+## Phase 18 — Demo
+
+**Status:** pending
+
+5-minute walkthrough: what it is, architecture, schema, attributes, indexes, ingest, query, aggregate, retention, numbers. Be ready to run `EXPLAIN ANALYZE` live.
