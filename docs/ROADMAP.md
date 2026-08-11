@@ -248,7 +248,7 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 ## Phase 14 — CI
 
 **Status:** done  
-**Commit:** `ci: add build test and Docker validation pipeline`
+**Commit:** `cf60f2a` `ci: add build test and Docker validation pipeline`
 
 **Goal:** GitHub Actions: install, lint, typecheck, unit tests, integration tests, build, Docker smoke test.
 
