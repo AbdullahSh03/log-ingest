@@ -262,7 +262,7 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 ## Phase 15 — README
 
 **Status:** done  
-**Commit:** `docs: add project README`
+**Commit:** `ca3c3a9` `docs: add project README`
 
 **Goal:** Document architecture, schema, indexes, JSONB, cursors, ingest, retention, measurements, trade-offs, limits.
 
