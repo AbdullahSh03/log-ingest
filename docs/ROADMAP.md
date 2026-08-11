@@ -232,7 +232,7 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 ## Phase 13 — Retention optimization
 
 **Status:** done  
-**Commit:** `perf: optimize retention for time-based data`
+**Commit:** `d4d3f7d` `perf: optimize retention for time-based data`
 
 **Goal:** Run retention while ingesting. Watch locks, bloat, ingest degradation. Partition only if it helps.
 
