@@ -201,7 +201,7 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 ## Phase 11 — Optimize ingestion
 
 **Status:** done  
-**Commit:** `perf: optimize batched log ingestion`
+**Commit:** `5ca3dd2` `perf: optimize batched log ingestion`
 
 **Goal:** Compare single INSERT vs multi-row INSERT vs `COPY`. Keep the winner that was measured.
 
