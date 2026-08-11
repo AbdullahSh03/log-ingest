@@ -43,11 +43,12 @@ HTTP handlers parse and validate input. Services own use cases. Repositories own
 
 `level` is a PostgreSQL enum (`debug | info | warn | error`). `service` and `message` are non-empty `TEXT`.
 
-Initial index only:
+Indexes (Phase 12, added only with `EXPLAIN ANALYZE` evidence):
 
-- `logs_timestamp_id_idx` on `(timestamp DESC, id DESC)` for default listing and cursor pagination
+- `logs_timestamp_id_idx` on `(timestamp DESC, id DESC)` — default listing, cursors, and selective `q` / attribute walks
+- `logs_service_level_timestamp_id_idx` on `(service, level, timestamp DESC, id DESC)` — `service`+`level` list (and service-only via leftmost prefix)
 
-Do not add GIN / trigram / service-level indexes until Phase 12 has `EXPLAIN ANALYZE` evidence.
+Rejected after measuring: GIN on `attributes` (`#>>` cannot use it; `@>` would change number/bool equality), `pg_trgm` on `message` (`q` already stops after a few hundred newest rows), extra aggregate indexes (the bench window contains the whole table, so a seq scan is correct).
 
 Migrations are plain SQL files in `migrations/`, applied automatically at process start via `schema_migrations`. `/health` is 200 only after PostgreSQL is reachable **and** `public.logs` exists.
 

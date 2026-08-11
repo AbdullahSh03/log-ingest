@@ -76,6 +76,60 @@ Notes:
 
 **Decision:** production ingest uses `COPY`. Reproduce with `npx tsx scripts/bench-insert.ts 100000 1000 --skip-one`.
 
+## Phase 12 — indexes
+
+`EXPLAIN ANALYZE` of the HTTP query shapes at 1M rows (same bench data: timestamps in one minute on `2026-07-20`). Plans: `scripts/explain-queries.sql`.
+
+### Before (timestamp index only)
+
+| Query | Plan | Exec |
+| --- | --- | ---: |
+| `GET /logs?limit=100` | Index Scan `logs_timestamp_id_idx`, stop at 100 | 0.3 ms |
+| `service=checkout&level=error` | Index Scan + **Filter**, 1M rows removed, **0 hits** | 317 ms |
+| `service=checkout&level=debug` | Index Scan + Filter, 336 removed, 100 hits | 0.2 ms |
+| `q=declined` | Index Scan + Filter, 448 removed, 100 hits | 0.5 ms |
+| `attr.user_id=42` (`#>>`) | Index Scan + Filter, 111k removed, 100 hits | 45 ms |
+| `aggregate` 2-minute window | Seq Scan 1M + HashAggregate | 203 ms |
+
+The Phase 10 `service+level` p95 (543 ms) is the **miss** case: bench `makeLog` ties `service` and `level` to `index % 4`, so `checkout`+`error` never exists and the timestamp index walks the whole table.
+
+### Tried and rejected
+
+| Candidate | Evidence |
+| --- | --- |
+| GIN on `attributes` (13 MB) | `#>>` does not use it (still 40 ms). `@>` would: 12 ms Bitmap Index Scan, but that changes number/bool equality vs text `#>>`. |
+| `pg_trgm` on `message` | `q` already finishes in 0.5 ms by walking newest rows. |
+| Extra `(timestamp, service)` for aggregate | Window contains 100% of rows; planner correctly seq-scans. |
+
+### Kept
+
+`logs_service_level_timestamp_id_idx` on `(service, level, timestamp DESC, id DESC)` — 47 MB at 1M rows.
+
+| Query | After | Exec |
+| --- | --- | ---: |
+| `checkout`+`error` (miss) | Index Cond, 3 buffers, 0 rows | 0.12 ms |
+| `checkout`+`debug` (hit) | Index Cond, stop at 100 | 0.11 ms |
+
+### HTTP after the index (1M, `--skip-ingest`, hot cache)
+
+| Query | Phase 10 p50/p95 | Phase 12 p50/p95 |
+| --- | --- | --- |
+| `GET /logs?limit=100` | 2.5 / 8.4 | 3.7 / 5.7 |
+| `service+level` | 332 / **543** | 2.6 / **23** |
+| `q=declined` | 4.6 / 34 | 3.6 / 5.8 |
+| `attr.user_id=42` | 51 / 125 | 42 / 46 |
+| `aggregate 1m` | 125 / 194 | 147 / 161 |
+| `aggregate group_by=service` | 126 / 155 | 89 / 108 |
+
+### Ingest tax (COPY, batch 1000)
+
+| Rows | Phase 11 (no extra index) | Phase 12 (+ service/level index) |
+| ---: | ---: | ---: |
+| 100K | 58,650 /s | 56,982 /s |
+| 1M | 57,421 /s | 47,752 /s |
+
+Worth it: the miss query dropped ~24× on HTTP and ~2600× in `EXPLAIN ANALYZE`. COPY at 1M is still ~3× the 15k/s goal.
+
 ## What the first implementation is
 
 - Ingest is not the current bottleneck on this host.

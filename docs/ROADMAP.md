@@ -215,17 +215,23 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 
 ## Phase 12 — Optimize indexes
 
-**Status:** next
-
-`EXPLAIN ANALYZE` the real query shapes. Add indexes only with evidence. Every index costs ingest.
-
+**Status:** done  
 **Commit:** `perf: optimize indexes for query workload`
+
+**Goal:** `EXPLAIN ANALYZE` the real query shapes. Add indexes only with evidence. Every index costs ingest.
+
+**Shipped:**
+
+- Plans for every bench query at 1M (`scripts/explain-queries.sql`)
+- Added `(service, level, timestamp DESC, id DESC)` — miss query 317 ms → 0.12 ms
+- Rejected GIN, trigram, and extra aggregate indexes (see [`BENCHMARKS.md`](BENCHMARKS.md))
+- COPY ingest at 1M: 57k/s → 48k/s
 
 ---
 
 ## Phase 13 — Retention optimization
 
-**Status:** pending
+**Status:** next
 
 Run retention while ingesting. Watch locks, bloat, ingest degradation. Partition only if it helps.
 

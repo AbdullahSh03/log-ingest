@@ -1,7 +1,8 @@
 /**
  * Phase 10 baseline harness. Does not change the service.
  *
- *   npx tsx scripts/bench.ts --count 10000
+ *   npx tsx scripts/bench.ts 10000
+ *   npx tsx scripts/bench.ts 1000000 --skip-ingest
  */
 
 const SERVICES = ['checkout', 'auth', 'payments', 'orders'] as const;
@@ -20,6 +21,7 @@ type Args = {
   batchSize: number;
   concurrency: number;
   querySamples: number;
+  skipIngest: boolean;
 };
 
 function parseArgs(argv: string[]): Args {
@@ -29,6 +31,7 @@ function parseArgs(argv: string[]): Args {
     batchSize: 500,
     concurrency: 4,
     querySamples: 30,
+    skipIngest: false,
   };
 
   if (argv[0] && !argv[0].startsWith('--') && !Number.isNaN(Number(argv[0]))) {
@@ -43,6 +46,7 @@ function parseArgs(argv: string[]): Args {
     if (key === '--batch-size') args.batchSize = Number(value);
     if (key === '--concurrency') args.concurrency = Number(value);
     if (key === '--query-samples') args.querySamples = Number(value);
+    if (key === '--skip-ingest') args.skipIngest = true;
   }
 
   return args;
@@ -151,13 +155,17 @@ async function main(): Promise<void> {
     throw new Error(`service is not healthy: ${health.status}`);
   }
 
-  console.log(`baseline count=${args.count} batch=${args.batchSize} concurrency=${args.concurrency}`);
-
-  const ingestResult = await ingest(args);
-  const ingestPerSec = (ingestResult.accepted / ingestResult.elapsedMs) * 1000;
   console.log(
-    `ingest  accepted=${ingestResult.accepted} rejected=${ingestResult.rejected} elapsed=${Math.round(ingestResult.elapsedMs)}ms  ${ingestPerSec.toFixed(0)} logs/sec`,
+    `baseline count=${args.count} batch=${args.batchSize} concurrency=${args.concurrency} skipIngest=${args.skipIngest}`,
   );
+
+  if (!args.skipIngest) {
+    const ingestResult = await ingest(args);
+    const ingestPerSec = (ingestResult.accepted / ingestResult.elapsedMs) * 1000;
+    console.log(
+      `ingest  accepted=${ingestResult.accepted} rejected=${ingestResult.rejected} elapsed=${Math.round(ingestResult.elapsedMs)}ms  ${ingestPerSec.toFixed(0)} logs/sec`,
+    );
+  }
 
   const queries: Array<[string, string]> = [
     ['GET /logs', '/logs?limit=100'],
