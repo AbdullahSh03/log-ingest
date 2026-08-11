@@ -96,19 +96,26 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 
 ## Phase 5 — GET /logs
 
-**Status:** next
+**Status:** done  
+**Commits:**
 
-Start with no filters, then add `service`, `level`, `since`, `until`, `attr.*`, `q`, `limit`, `cursor` one at a time.
+- `0f6b4d9` `feat: implement log query endpoint`
+- `0b79397` `feat: add combinable log filters`
 
-Query building stays out of the HTTP handler. Parameterized SQL only.
+**Goal:** List logs with freely combinable filters. Query building stays out of the HTTP handler. Parameterized SQL only.
 
-**Commits:** `feat: implement log query endpoint` then `feat: add combinable log filters`
+**Shipped:**
+
+- `GET /logs` newest first (`timestamp DESC, id DESC`)
+- Filters: `service`, `level`, `since`, `until`, `q`, `attr.*`, `limit` (default 100, max 1000)
+- SQL injection covered by bound parameters; `LIKE` wildcards escaped
+- Cursor left for Phase 6
 
 ---
 
 ## Phase 6 — Cursor pagination
 
-**Status:** pending
+**Status:** next
 
 `limit` + `cursor`. Sort `timestamp DESC, id DESC`. Same timestamp must not duplicate or skip rows.
 
