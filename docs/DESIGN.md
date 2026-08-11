@@ -78,6 +78,12 @@ Filters are freely combinable and always bound as SQL parameters:
 
 Response: `{ "logs": [...], "next_cursor": string | null }`.
 
+## Aggregation
+
+`GET /logs/aggregate` requires `bucket` (`1m` | `5m` | `1h` | `1d`), `since`, and `until`. Optional `group_by=service|level`. The same list filters (`service`, `level`, `q`, `attr.*`) apply.
+
+Buckets use PostgreSQL `date_bin` with a whitelist interval. Empty windows return `{ "buckets": [] }`. Grouped rows include `group`.
+
 ## Ingestion
 
 `POST /logs` accepts `{ "logs": [ ... ] }`.

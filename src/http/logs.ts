@@ -2,8 +2,9 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import type { LogRow } from '../db/types';
+import { parseAggregateQuery } from '../logs/log.aggregate';
 import { parseLogQuery } from '../logs/log.query';
-import { ingestLogs, queryLogs } from '../logs/log.service';
+import { aggregateLogs, ingestLogs, queryLogs } from '../logs/log.service';
 
 const MAX_BATCH_SIZE = 1000;
 
@@ -25,6 +26,23 @@ export function registerLogRoutes(app: FastifyInstance, pool: Pool): void {
 
     const result = await ingestLogs(pool, parsed.data.logs);
     return reply.code(200).send(result);
+  });
+
+  app.get('/logs/aggregate', async (request, reply) => {
+    const parsed = parseAggregateQuery(request.query);
+
+    if (!parsed.ok) {
+      return reply.code(400).send({ error: parsed.reason });
+    }
+
+    const buckets = await aggregateLogs(pool, parsed.value);
+    return reply.code(200).send({
+      buckets: buckets.map((bucket) => ({
+        timestamp: bucket.timestamp.toISOString(),
+        count: bucket.count,
+        ...(bucket.group !== undefined ? { group: bucket.group } : {}),
+      })),
+    });
   });
 
   app.get('/logs', async (request, reply) => {

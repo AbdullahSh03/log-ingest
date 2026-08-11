@@ -1,7 +1,8 @@
 import type { Pool } from 'pg';
 import type { LogRow } from '../db/types';
 import { encodeCursor } from './log.cursor';
-import { findLogs, insertLogs } from './log.repository';
+import type { AggregateQuery } from './log.aggregate';
+import { aggregateLogs as findAggregates, findLogs, insertLogs } from './log.repository';
 import type { LogQuery } from './log.query';
 import { validateLogBatch, type RejectedLog } from './log.validator';
 
@@ -36,4 +37,8 @@ export async function queryLogs(pool: Pool, query: LogQuery): Promise<QueryLogsR
     logs,
     nextCursor: hasMore && last ? encodeCursor({ timestamp: last.timestamp, id: last.id }) : null,
   };
+}
+
+export async function aggregateLogs(pool: Pool, query: AggregateQuery) {
+  return findAggregates(pool, query);
 }
