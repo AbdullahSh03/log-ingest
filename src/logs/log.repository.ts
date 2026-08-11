@@ -129,6 +129,7 @@ function appendFilterConditions(
   }
 }
 
+/** One indexed batch. Keep LIMIT at the default 1000 so the planner uses the timestamp index, not a seq scan. */
 export async function deleteExpiredLogs(
   pool: Pool,
   cutoff: Date,

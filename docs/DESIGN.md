@@ -35,7 +35,7 @@ HTTP handlers parse and validate input. Services own use cases. Repositories own
 
 - **Attributes** → PostgreSQL `JSONB` (arbitrary keys without schema changes). Top-level value must be a JSON object; nested objects are allowed.
 - **Pagination** → opaque cursor of `timestamp` + `id`, ordered `timestamp DESC, id DESC`. SQL seek: `(timestamp, id) < (cursor_ts, cursor_id)`. Fetch `limit + 1` to decide `next_cursor`.
-- **Retention** → background worker, not request-path deletes. Cutoff is event `timestamp` older than `RETENTION_DAYS`. Deletes run in batches (`RETENTION_BATCH_SIZE`) on `RETENTION_INTERVAL_MS`. `RETENTION_DAYS=0` disables the worker. Partitioning waits for Phase 13.
+- **Retention** → background worker, not request-path deletes. Cutoff is event `timestamp` older than `RETENTION_DAYS`. Deletes run in batches (`RETENTION_BATCH_SIZE`) on `RETENTION_INTERVAL_MS`. `RETENTION_DAYS=0` disables the worker. After a pass that deleted rows, the worker runs `VACUUM (ANALYZE)` so new ingest can reuse heap space. Partitioning was measured in Phase 13 and rejected.
 
 ## Schema
 
@@ -87,7 +87,7 @@ Buckets use PostgreSQL `date_bin` with a whitelist interval. Empty windows retur
 
 ## Retention
 
-The HTTP process starts a background timer after the server is listening. Each pass deletes rows with `timestamp < now - RETENTION_DAYS` in `LIMIT` batches so a single statement does not lock the whole table. Ingestion and query paths never trigger deletes.
+The HTTP process starts a background timer after the server is listening. Each pass deletes rows with `timestamp < now - RETENTION_DAYS` in `LIMIT` batches so a single statement does not lock the whole table. Ingestion and query paths never trigger deletes. A pass that deleted rows finishes with `VACUUM (ANALYZE) logs` (ShareUpdateExclusiveLock — compatible with `COPY`). Range partitioning was not adopted: concurrent batched `DELETE` cut COPY by ~18% with zero deadlocks, still well above 15k/s.
 
 ## Ingestion
 

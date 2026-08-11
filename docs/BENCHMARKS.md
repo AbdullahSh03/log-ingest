@@ -130,6 +130,37 @@ The Phase 10 `service+level` p95 (543 ms) is the **miss** case: bench `makeLog` 
 
 Worth it: the miss query dropped ~24× on HTTP and ~2600× in `EXPLAIN ANALYZE`. COPY at 1M is still ~3× the 15k/s goal.
 
+## Phase 13 — retention under ingest
+
+Reproduce: `npx tsx scripts/bench-retention.ts 500000 200000 1000`. Delete plan: `scripts/explain-retention.sql`.
+
+500k expired rows already in the table, then COPY 200k fresh rows. Cutoff `now=2026-08-11`, retention 30 days.
+
+| Run | Ingest | Purge | Deadlocks |
+| --- | ---: | ---: | ---: |
+| COPY only (expired rows idle) | 58,952 /s | — | 0 |
+| COPY + batched DELETE | **48,515 /s** | 500k in 5.3 s (94k /s) | **0** |
+
+One 1000-row `DELETE` is 2.4 ms (`Index Only Scan Backward` on `logs_timestamp_id_idx`, then PK nested loop). `COPY` and `DELETE` both take `RowExclusiveLock` — they do not block each other.
+
+### Batch size
+
+| Batch | Delete plan | Notes |
+| ---: | --- | --- |
+| 1000 (default) | Index + nested loop, 2.4 ms | Keep |
+| 5000 | Hash semi-join + **seq scan** of the table, 36 ms | Slower per statement as the table grows |
+| 10000 | Same seq-scan plan, 40 ms | `RETENTION_BATCH_SIZE` max is 10k; do not raise the default |
+
+### Bloat
+
+After deleting 500k: ~480k dead tuples, heap file did not shrink (live rows sit at the end, so `VACUUM` cannot truncate). Autovacuum ran within a minute (`n_dead_tup` → 0). Heap pages stay allocated and are reused by the next `COPY`. `VACUUM FULL` would shrink the file but takes `AccessExclusiveLock` and would stall ingest.
+
+### Partitioning
+
+Not adopted. An 18% ingest dip (59k → 49k/s) with zero lock waits does not justify rewriting `logs` as a range-partitioned table (PK would have to include `timestamp`, and the worker would have to create/drop partitions). `DROP PARTITION` would return disk to the OS immediately; at this size FSM reuse is enough.
+
+**Decision:** keep batched `DELETE` at 1000 rows; `VACUUM (ANALYZE)` after a pass that deleted rows.
+
 ## What the first implementation is
 
 - Ingest is not the current bottleneck on this host.

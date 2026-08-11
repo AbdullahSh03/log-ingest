@@ -231,17 +231,23 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 
 ## Phase 13 — Retention optimization
 
-**Status:** next
-
-Run retention while ingesting. Watch locks, bloat, ingest degradation. Partition only if it helps.
-
+**Status:** done  
 **Commit:** `perf: optimize retention for time-based data`
+
+**Goal:** Run retention while ingesting. Watch locks, bloat, ingest degradation. Partition only if it helps.
+
+**Shipped:**
+
+- Concurrent COPY + batched DELETE: 59k/s → 49k/s, 0 deadlocks (see [`BENCHMARKS.md`](BENCHMARKS.md))
+- Kept batch size 1000 (5000+ seq-scans the table)
+- `VACUUM (ANALYZE)` after a pass that deleted rows
+- Partitioning rejected: 18% ingest dip is not worth a PK/partition rewrite
 
 ---
 
 ## Phase 14 — CI
 
-**Status:** pending
+**Status:** next
 
 GitHub Actions: install, lint, typecheck, unit tests, integration tests, build, Docker smoke test.
 

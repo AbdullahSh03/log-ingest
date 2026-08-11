@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { purgeExpiredLogs } from '../../src/logs/log.retention';
+import { runRetentionPass } from '../../src/logs/retention.worker';
 import { resetLogs, startTestApp, stopTestApp } from './helpers';
 
 function validLog(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -57,6 +58,32 @@ describe('log retention', () => {
     expect(remaining.json().logs.map((log: { message: string }) => log.message)).toEqual([
       'keep me',
     ]);
+  });
+
+  it('vacuums after a pass so deleted rows do not stay as dead tuples', async () => {
+    await app.inject({
+      method: 'POST',
+      url: '/logs',
+      payload: {
+        logs: [
+          validLog({ timestamp: '2026-06-01T00:00:00.000Z', message: 'old' }),
+          validLog({ timestamp: '2026-07-20T14:00:00.000Z', message: 'keep me' }),
+        ],
+      },
+    });
+
+    const deleted = await runRetentionPass(pool, {
+      retentionDays: 30,
+      batchSize: 100,
+      now: new Date('2026-08-11T00:00:00.000Z'),
+    });
+
+    expect(deleted).toBe(1);
+
+    const stats = await pool.query<{ n_dead_tup: string }>(
+      `SELECT n_dead_tup::text FROM pg_stat_user_tables WHERE relname = 'logs'`,
+    );
+    expect(Number(stats.rows[0]?.n_dead_tup)).toBe(0);
   });
 
   it('does nothing when retention is disabled', async () => {

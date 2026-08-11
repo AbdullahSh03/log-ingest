@@ -1,11 +1,22 @@
 import type { Pool } from 'pg';
-import { purgeExpiredLogs } from './log.retention';
+import { purgeExpiredLogs, type RetentionOptions } from './log.retention';
 
 export type RetentionWorkerConfig = {
   retentionDays: number;
   intervalMs: number;
   batchSize: number;
 };
+
+/** Batched DELETE, then VACUUM ANALYZE so ingest can reuse heap space and the planner sees the new size. */
+export async function runRetentionPass(pool: Pool, options: RetentionOptions): Promise<number> {
+  const deleted = await purgeExpiredLogs(pool, options);
+
+  if (deleted > 0) {
+    await pool.query('VACUUM (ANALYZE) logs');
+  }
+
+  return deleted;
+}
 
 export function startRetentionWorker(
   pool: Pool,
@@ -22,7 +33,7 @@ export function startRetentionWorker(
     running = true;
 
     try {
-      const deleted = await purgeExpiredLogs(pool, {
+      const deleted = await runRetentionPass(pool, {
         retentionDays: config.retentionDays,
         batchSize: config.batchSize,
       });
