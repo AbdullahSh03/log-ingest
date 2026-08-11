@@ -81,7 +81,7 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 **Commits:**
 
 - `aa29109` `feat: implement log ingestion endpoint`
-- `test: add ingestion integration tests` (this commit)
+- `3363191` `test: add ingestion integration tests`
 
 **Goal:** Ingest a batch. Validate the body, validate each log, store only valid rows, return accepted/rejected.
 
