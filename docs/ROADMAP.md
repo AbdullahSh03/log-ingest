@@ -216,7 +216,7 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 ## Phase 12 — Optimize indexes
 
 **Status:** done  
-**Commit:** `perf: optimize indexes for query workload`
+**Commit:** `cbb4aa6` `perf: optimize indexes for query workload`
 
 **Goal:** `EXPLAIN ANALYZE` the real query shapes. Add indexes only with evidence. Every index costs ingest.
 
