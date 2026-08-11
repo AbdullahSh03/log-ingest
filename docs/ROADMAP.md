@@ -169,7 +169,7 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 ## Phase 9 — Testing
 
 **Status:** done  
-**Commit:** `test: expand API and edge case coverage`
+**Commit:** `26291d6` `test: expand API and edge case coverage`
 
 **Goal:** Expand unit + integration coverage: malformed JSON, mixed batches, invalid cursor, empty results, invalid dates/level, `limit > 1000`, nested attributes.
 
