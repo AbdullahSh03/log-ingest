@@ -42,6 +42,14 @@ describe('parseLogQuery', () => {
     ).toEqual({ ok: false, reason: 'until must be after since' });
   });
 
+  it('rejects unknown parameters and empty search text', () => {
+    expect(parseLogQuery({ page: '2' })).toEqual({
+      ok: false,
+      reason: 'unknown query parameter: page',
+    });
+    expect(parseLogQuery({ q: '   ' })).toEqual({ ok: false, reason: 'invalid q' });
+  });
+
   it('rejects limit over 1000 and unsafe attribute paths', () => {
     expect(parseLogQuery({ limit: '1001' })).toEqual({ ok: false, reason: 'invalid limit' });
     expect(parseLogQuery({ 'attr.user id': '42' })).toEqual({

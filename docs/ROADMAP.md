@@ -168,17 +168,23 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 
 ## Phase 9 — Testing
 
-**Status:** next
-
-Expand unit + integration coverage: malformed JSON, mixed batches, invalid cursor, empty results, invalid dates/level, `limit > 1000`, nested attributes.
-
+**Status:** done  
 **Commit:** `test: expand API and edge case coverage`
+
+**Goal:** Expand unit + integration coverage: malformed JSON, mixed batches, invalid cursor, empty results, invalid dates/level, `limit > 1000`, nested attributes.
+
+**Shipped:**
+
+- Health, config, and HTTP edge-case suites
+- Missing-field validation reports the field reason
+- Nested `attr.user.id`, escaped `q=%`, aggregate `group_by` / service filter
+- Suite: 56 tests
 
 ---
 
 ## Phase 10 — Performance baseline
 
-**Status:** pending
+**Status:** next
 
 Load 10K → 100K → 500K → 1M. Measure ingestion, query, aggregation, CPU, RAM **before** changing anything.
 

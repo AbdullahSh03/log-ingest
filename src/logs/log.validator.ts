@@ -33,10 +33,10 @@ export type BatchValidationResult = {
 
 const logObjectSchema = z
   .object({
-    timestamp: z.unknown(),
-    level: z.unknown(),
-    service: z.unknown(),
-    message: z.unknown(),
+    timestamp: z.unknown().optional(),
+    level: z.unknown().optional(),
+    service: z.unknown().optional(),
+    message: z.unknown().optional(),
     attributes: z.unknown().optional(),
   })
   .passthrough();

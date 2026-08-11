@@ -134,6 +134,44 @@ describe('validateLog', () => {
       },
     );
   });
+
+  it('rejects a non-object log and missing fields', () => {
+    expect(validateLog('checkout', now)).toEqual({ ok: false, reason: 'log must be an object' });
+    expect(validateLog({ level: 'info', service: 'auth', message: 'hi' }, now)).toEqual({
+      ok: false,
+      reason: 'invalid timestamp',
+    });
+  });
+
+  it('defaults omitted attributes to an empty object', () => {
+    const withoutAttributes = {
+      timestamp: '2026-07-20T14:32:01.123Z',
+      level: 'error',
+      service: 'checkout',
+      message: 'payment declined',
+    };
+    const result = validateLog(withoutAttributes, now);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.attributes).toEqual({});
+    }
+  });
+
+  it('rejects oversized service names and over-nested attributes', () => {
+    expect(validateLog(validLog({ service: 'c'.repeat(129) }), now)).toEqual({
+      ok: false,
+      reason: 'invalid service',
+    });
+
+    let nested: Record<string, unknown> = { leaf: 1 };
+    for (let depth = 0; depth < 10; depth += 1) {
+      nested = { child: nested };
+    }
+    expect(validateLog(validLog({ attributes: nested }), now)).toEqual({
+      ok: false,
+      reason: 'invalid attribute values',
+    });
+  });
 });
 
 describe('validateLogBatch', () => {
