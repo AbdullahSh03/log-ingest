@@ -261,15 +261,20 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 
 ## Phase 15 — README
 
-**Status:** next
+**Status:** done  
+**Commit:** `docs: add project README`
 
-Document architecture, schema, indexes, JSONB, cursors, ingest, retention, measurements, trade-offs, limits.
+**Goal:** Document architecture, schema, indexes, JSONB, cursors, ingest, retention, measurements, trade-offs, limits.
+
+**Shipped:**
+
+- [`README.md`](../README.md): quick start, API examples, schema, indexes, JSONB, cursors, ingest, retention, measured trade-offs, limits
 
 ---
 
 ## Phase 16 — Optional /metrics
 
-**Status:** pending (only after 1–15)
+**Status:** next (optional, only after 1–15)
 
 Operational counters and durations. Not required.
 
