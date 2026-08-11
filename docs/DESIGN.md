@@ -51,6 +51,17 @@ Do not add GIN / trigram / service-level indexes until Phase 12 has `EXPLAIN ANA
 
 Migrations are plain SQL files in `migrations/`, applied automatically at process start via `schema_migrations`. `/health` is 200 only after PostgreSQL is reachable **and** `public.logs` exists.
 
-## Phase 2 scope
+## Validation
 
-`docker compose up` → PostgreSQL ready → migrations applied → `GET /health` returns 200.
+Each log is validated independently. A mixed batch keeps the valid entries and records `{ index, reason }` for the rest.
+
+- `timestamp` must be ISO-8601 with a timezone and must not be in the future
+- `level` must be `debug`, `info`, `warn`, or `error`
+- `service` and `message` must be non-empty after trim
+- `attributes` is an optional JSON object; nested objects are allowed
+- Attribute values may be string, number, boolean, null, or nested object
+- Arrays are rejected (top-level `attributes` or any nested value)
+
+## Phase 3 scope
+
+Per-entry validation works in unit tests. Ingestion (`POST /logs`) comes next.
