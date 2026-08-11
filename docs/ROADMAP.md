@@ -200,17 +200,22 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 
 ## Phase 11 — Optimize ingestion
 
-**Status:** next
-
-Compare single INSERT vs multi-row INSERT vs `COPY`. Keep the winner that was measured.
-
+**Status:** done  
 **Commit:** `perf: optimize batched log ingestion`
+
+**Goal:** Compare single INSERT vs multi-row INSERT vs `COPY`. Keep the winner that was measured.
+
+**Shipped:**
+
+- Measured all three; one-by-one is ~146/s
+- `COPY` wins at batch 500–1000 (see [`BENCHMARKS.md`](BENCHMARKS.md))
+- `insertLogs` now uses `COPY ... FROM STDIN`
 
 ---
 
 ## Phase 12 — Optimize indexes
 
-**Status:** pending
+**Status:** next
 
 `EXPLAIN ANALYZE` the real query shapes. Add indexes only with evidence. Every index costs ingest.
 

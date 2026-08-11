@@ -11,7 +11,8 @@
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "bench": "tsx scripts/bench.ts"
+    "bench": "tsx scripts/bench.ts",
+    "bench:insert": "tsx scripts/bench-insert.ts"
   },
   "engines": {
     "node": ">=22"
@@ -19,12 +20,14 @@
   "dependencies": {
     "fastify": "^5.11.3",
     "pg": "^8.23.0",
+    "pg-copy-streams": "^7.0.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.2.0",
     "@types/pg": "^8.21.0",
+    "@types/pg-copy-streams": "^1.2.5",
     "eslint": "^10.8.1",
     "prettier": "^3.9.6",
     "tsx": "^4.23.12",

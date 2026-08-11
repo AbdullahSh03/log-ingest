@@ -94,7 +94,7 @@ The HTTP process starts a background timer after the server is listening. Each p
 
 - Top-level body errors (missing `logs`, not an array, more than 1000 entries, malformed JSON) return **400** and store nothing
 - Each entry is validated independently
-- Valid rows are inserted with a single parameterized `INSERT`
+- Valid rows are written with PostgreSQL `COPY` (measured faster than multi-row `INSERT` at the API batch size of 500–1000). One-by-one `INSERT` was ~200× slower and is not used.
 - Response: `{ "accepted": number, "rejected": [{ "index", "reason" }] }`
 
 Measured Phase 10 numbers live in [`BENCHMARKS.md`](BENCHMARKS.md). Do not treat them as the 1 CPU / 1 GB evaluation box.

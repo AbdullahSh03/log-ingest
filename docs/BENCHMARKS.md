@@ -58,6 +58,24 @@ Already above the 15k/s ingest goal **on this machine**. Phase 11 should still c
 
 CPU during the 100K ingest snapshot was ~10% app / ~3% Postgres. Post-run snapshots are near idle.
 
+## Phase 11 — ingest strategy
+
+Compared at the database, same 500-row batches unless noted. `one-by-one` was only run at 10K because it is too slow to scale.
+
+| Strategy | 10K / batch 500 | 100K / batch 500 | 100K / batch 1000 |
+| --- | ---: | ---: | ---: |
+| one-by-one `INSERT` | 146 /s | — | — |
+| multi-row `INSERT` | 33,475 /s | 41,295 /s | 53,386 /s |
+| `COPY ... FROM STDIN` | 27,380 /s | **43,941 /s** | **58,650 /s** |
+
+Notes:
+
+- One-by-one is unusable (~200× slower).
+- At 500 rows, `COPY` and multi-row are close; `COPY` pulls ahead at the API max of 1000.
+- Multi-row cannot insert 100K rows in one statement (PostgreSQL bind limit). `COPY` can.
+
+**Decision:** production ingest uses `COPY`. Reproduce with `npx tsx scripts/bench-insert.ts 100000 1000 --skip-one`.
+
 ## What the first implementation is
 
 - Ingest is not the current bottleneck on this host.
