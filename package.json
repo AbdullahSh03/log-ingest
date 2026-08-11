@@ -11,6 +11,8 @@
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
     "bench": "tsx scripts/bench.ts",
     "bench:insert": "tsx scripts/bench-insert.ts",
     "bench:retention": "tsx scripts/bench-retention.ts"

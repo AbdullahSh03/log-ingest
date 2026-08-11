@@ -247,17 +247,21 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 
 ## Phase 14 — CI
 
-**Status:** next
-
-GitHub Actions: install, lint, typecheck, unit tests, integration tests, build, Docker smoke test.
-
+**Status:** done  
 **Commit:** `ci: add build test and Docker validation pipeline`
+
+**Goal:** GitHub Actions: install, lint, typecheck, unit tests, integration tests, build, Docker smoke test.
+
+**Shipped:**
+
+- `.github/workflows/ci.yml` on push/PR: `npm ci`, lint, typecheck, unit, integration (Postgres 16), build
+- Separate job: `docker compose up --build --wait`, then `/health` + ingest + query
 
 ---
 
 ## Phase 15 — README
 
-**Status:** pending
+**Status:** next
 
 Document architecture, schema, indexes, JSONB, cursors, ingest, retention, measurements, trade-offs, limits.
 

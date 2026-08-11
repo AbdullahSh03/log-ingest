@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: lint typecheck test build
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://logingest:logingest@127.0.0.1:5432/logingest
+      NODE_ENV: test
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: logingest
+          POSTGRES_PASSWORD: logingest
+          POSTGRES_DB: logingest
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U logingest -d logingest"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run test:integration
+      - run: npm run build
+
+  docker:
+    name: docker smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start stack
+        run: docker compose up --build -d --wait --wait-timeout 120
+      - name: Smoke health, ingest, and query
+        run: |
+          set -euo pipefail
+          curl -sf http://127.0.0.1:8080/health | tee /tmp/health.json
+          timestamp="$(date -u -d '1 minute ago' +%Y-%m-%dT%H:%M:%S.000Z)"
+          curl -sf http://127.0.0.1:8080/logs \
+            -H 'content-type: application/json' \
+            -d "{\"logs\":[{\"timestamp\":\"${timestamp}\",\"level\":\"info\",\"service\":\"ci\",\"message\":\"smoke\",\"attributes\":{}}]}" \
+            | tee /tmp/ingest.json
+          curl -sf 'http://127.0.0.1:8080/logs?service=ci&limit=1' | tee /tmp/query.json
+          python3 -c 'import json; assert json.load(open("/tmp/health.json"))["status"]=="ok"; assert json.load(open("/tmp/ingest.json"))["accepted"]==1; assert json.load(open("/tmp/query.json"))["logs"][0]["message"]=="smoke"; print("smoke ok")'
+      - name: Stop stack
+        if: always()
+        run: docker compose down -v
