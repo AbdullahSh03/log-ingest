@@ -1,5 +1,6 @@
 import { buildApp } from './app';
 import { loadConfig } from './config';
+import { migrate } from './db/migrate';
 import { createPool, ping } from './db/pool';
 
 async function main(): Promise<void> {
@@ -10,6 +11,14 @@ async function main(): Promise<void> {
     await ping(pool);
   } catch (error) {
     console.error('Failed to connect to PostgreSQL', error);
+    await pool.end();
+    process.exit(1);
+  }
+
+  try {
+    await migrate(pool);
+  } catch (error) {
+    console.error('Failed to apply database migrations', error);
     await pool.end();
     process.exit(1);
   }

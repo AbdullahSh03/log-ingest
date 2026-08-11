@@ -31,14 +31,26 @@ PostgreSQL
 
 HTTP handlers parse and validate input. Services own use cases. Repositories own SQL. Controllers never concatenate user input into SQL strings.
 
-## Data decisions (implemented in later phases)
+## Data decisions
 
-- **Attributes** → PostgreSQL `JSONB` (arbitrary keys without schema changes)
+- **Attributes** → PostgreSQL `JSONB` (arbitrary keys without schema changes). Top-level value must be a JSON object; nested objects are allowed.
 - **Pagination** → cursor of `timestamp` + `id`, ordered `timestamp DESC, id DESC`
 - **Retention** → background worker, not request-path deletes
 
-## Phase 1 scope
+## Schema
 
-This milestone only proves:
+`logs` is a single table. `id` is `BIGINT GENERATED ALWAYS AS IDENTITY` (cheaper than UUID at ingest, stable cursor tie-break). `timestamp` is event time (`TIMESTAMPTZ`); `created_at` is insert time.
 
-`docker compose up` → PostgreSQL ready → application connected → `GET /health` returns 200.
+`level` is a PostgreSQL enum (`debug | info | warn | error`). `service` and `message` are non-empty `TEXT`.
+
+Initial index only:
+
+- `logs_timestamp_id_idx` on `(timestamp DESC, id DESC)` for default listing and cursor pagination
+
+Do not add GIN / trigram / service-level indexes until Phase 12 has `EXPLAIN ANALYZE` evidence.
+
+Migrations are plain SQL files in `migrations/`, applied automatically at process start via `schema_migrations`. `/health` is 200 only after PostgreSQL is reachable **and** `public.logs` exists.
+
+## Phase 2 scope
+
+`docker compose up` → PostgreSQL ready → migrations applied → `GET /health` returns 200.
