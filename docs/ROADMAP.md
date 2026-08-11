@@ -119,7 +119,7 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 **Commits:**
 
 - `6f2daa4` `feat: add cursor-based log pagination`
-- `test: cover pagination edge cases`
+- `bb9a4af` `test: cover pagination edge cases`
 
 **Goal:** `limit` + `cursor`. Sort `timestamp DESC, id DESC`. Same timestamp must not duplicate or skip rows.
 
