@@ -34,8 +34,11 @@ export function registerLogRoutes(app: FastifyInstance, pool: Pool): void {
       return reply.code(400).send({ error: parsed.reason });
     }
 
-    const logs = await queryLogs(pool, parsed.value);
-    return reply.code(200).send({ logs: logs.map(toPublicLog) });
+    const result = await queryLogs(pool, parsed.value);
+    return reply.code(200).send({
+      logs: result.logs.map(toPublicLog),
+      next_cursor: result.nextCursor,
+    });
   });
 }
 

@@ -74,6 +74,15 @@ export function buildFindLogsSql(query: LogQuery): { text: string; values: unkno
     conditions.push(`attributes #>> ${pathPlaceholder} = $${values.length}`);
   }
 
+  if (query.cursor) {
+    values.push(query.cursor.timestamp);
+    const timestampPlaceholder = `$${values.length}`;
+    values.push(query.cursor.id);
+    conditions.push(
+      `(timestamp, id) < (${timestampPlaceholder}, $${values.length}::bigint)`,
+    );
+  }
+
   const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
   values.push(query.limit);
 

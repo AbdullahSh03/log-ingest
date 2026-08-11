@@ -34,7 +34,7 @@ HTTP handlers parse and validate input. Services own use cases. Repositories own
 ## Data decisions
 
 - **Attributes** → PostgreSQL `JSONB` (arbitrary keys without schema changes). Top-level value must be a JSON object; nested objects are allowed.
-- **Pagination** → cursor of `timestamp` + `id`, ordered `timestamp DESC, id DESC`
+- **Pagination** → opaque cursor of `timestamp` + `id`, ordered `timestamp DESC, id DESC`. SQL seek: `(timestamp, id) < (cursor_ts, cursor_id)`. Fetch `limit + 1` to decide `next_cursor`.
 - **Retention** → background worker, not request-path deletes
 
 ## Schema
@@ -74,9 +74,9 @@ Filters are freely combinable and always bound as SQL parameters:
 - `attr.<path>` (JSONB text lookup, including nested paths like `attr.user.id`)
 - `limit` (default 100, max 1000)
 
-Cursor pagination is Phase 6. Unknown query keys are rejected.
+`cursor` is an opaque base64url bookmark. Unknown query keys are rejected.
 
-Response: `{ "logs": [{ id, timestamp, level, service, message, attributes }] }`.
+Response: `{ "logs": [...], "next_cursor": string | null }`.
 
 ## Ingestion
 

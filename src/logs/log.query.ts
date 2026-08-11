@@ -1,4 +1,5 @@
 import { LOG_LEVELS, type LogLevel } from '../db/types';
+import { decodeCursor, type LogCursor } from './log.cursor';
 
 const ISO_DATE_TIME =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
@@ -21,6 +22,7 @@ export type LogQuery = {
   q?: string;
   attributes: AttributeFilter[];
   limit: number;
+  cursor?: LogCursor;
 };
 
 export type ParseLogQueryResult =
@@ -95,6 +97,18 @@ export function parseLogQuery(input: unknown): ParseLogQueryResult {
           return limit;
         }
         query.limit = limit.value;
+        break;
+      }
+      case 'cursor': {
+        const raw = parseSingleString(value, 'cursor');
+        if (!raw.ok) {
+          return { ok: false, reason: 'invalid cursor' };
+        }
+        const cursor = decodeCursor(raw.value);
+        if (!cursor.ok) {
+          return cursor;
+        }
+        query.cursor = cursor.value;
         break;
       }
       default:

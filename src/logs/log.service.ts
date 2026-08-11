@@ -1,5 +1,6 @@
 import type { Pool } from 'pg';
 import type { LogRow } from '../db/types';
+import { encodeCursor } from './log.cursor';
 import { findLogs, insertLogs } from './log.repository';
 import type { LogQuery } from './log.query';
 import { validateLogBatch, type RejectedLog } from './log.validator';
@@ -20,6 +21,19 @@ export async function ingestLogs(
   return { accepted: inserted, rejected };
 }
 
-export async function queryLogs(pool: Pool, query: LogQuery): Promise<LogRow[]> {
-  return findLogs(pool, query);
+export type QueryLogsResult = {
+  logs: LogRow[];
+  nextCursor: string | null;
+};
+
+export async function queryLogs(pool: Pool, query: LogQuery): Promise<QueryLogsResult> {
+  const rows = await findLogs(pool, { ...query, limit: query.limit + 1 });
+  const hasMore = rows.length > query.limit;
+  const logs = hasMore ? rows.slice(0, query.limit) : rows;
+  const last = logs[logs.length - 1];
+
+  return {
+    logs,
+    nextCursor: hasMore && last ? encodeCursor({ timestamp: last.timestamp, id: last.id }) : null,
+  };
 }
