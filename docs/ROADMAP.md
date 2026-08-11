@@ -134,18 +134,26 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 
 ## Phase 7 — GET /logs/aggregate
 
-**Status:** next
+**Status:** done  
+**Commits:**
 
-Time buckets `1m`, `5m`, `1h`, `1d`, then `group_by=service` and `group_by=level`.
+- `63fbd2f` `feat: implement time-bucketed log aggregation`
+- `e142ded` `test: add aggregation tests`
 
-**Commit:** `feat: implement time-bucketed log aggregation`  
-**Tests:** `test: add aggregation tests`
+**Goal:** Time buckets `1m`, `5m`, `1h`, `1d`, then `group_by=service` and `group_by=level`.
+
+**Shipped:**
+
+- `GET /logs/aggregate` requires `bucket`, `since`, `until`
+- Optional `group_by` and the same list filters
+- PostgreSQL `date_bin` with a whitelist interval
+- Empty windows return `{ buckets: [] }`
 
 ---
 
 ## Phase 8 — Retention
 
-**Status:** pending
+**Status:** next
 
 Configurable `RETENTION_DAYS` (default 30). Background worker, not request-path deletes. Straightforward deletes first; partitioning only if Phase 13 measurements require it.
 
