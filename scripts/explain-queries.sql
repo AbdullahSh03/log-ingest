@@ -8,7 +8,15 @@ FROM logs
 ORDER BY timestamp DESC, id DESC
 LIMIT 100;
 
-\echo '=== GET /logs?service=checkout&level=error&limit=100 ==='
+\echo '=== GET /logs?service=checkout&level=debug (hit) ==='
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, timestamp, level, service, message, attributes, created_at
+FROM logs
+WHERE service = 'checkout' AND level = 'debug'
+ORDER BY timestamp DESC, id DESC
+LIMIT 100;
+
+\echo '=== GET /logs?service=checkout&level=error (miss) ==='
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT id, timestamp, level, service, message, attributes, created_at
 FROM logs

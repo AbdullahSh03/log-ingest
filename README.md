@@ -4,7 +4,7 @@ A small PostgreSQL-backed log service: ingest structured logs, filter them, page
 
 Built correct first, then made fast only where measurements required it. No Redis, Kafka, or extra infrastructure.
 
-Design decisions: [`docs/DESIGN.md`](docs/DESIGN.md). Phase history: [`docs/ROADMAP.md`](docs/ROADMAP.md). Numbers: [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
+Design decisions: [`docs/DESIGN.md`](docs/DESIGN.md). Phase history: [`docs/ROADMAP.md`](docs/ROADMAP.md). Numbers: [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md). Five-minute demo: [`docs/DEMO.md`](docs/DEMO.md).
 
 ## Quick start
 

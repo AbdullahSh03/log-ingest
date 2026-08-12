@@ -297,6 +297,14 @@ Not required. Optional operational counters deferred; Phase 17 proceeded without
 
 ## Phase 18 — Demo
 
-**Status:** next
+**Status:** done  
+**Commit:** `docs: add five-minute demo walkthrough`
 
-5-minute walkthrough: what it is, architecture, schema, attributes, indexes, ingest, query, aggregate, retention, numbers. Be ready to run `EXPLAIN ANALYZE` live.
+**Goal:** 5-minute walkthrough: what it is, architecture, schema, attributes, indexes, ingest, query, aggregate, retention, numbers. Be ready to run `EXPLAIN ANALYZE` live.
+
+**Shipped:**
+
+- [`DEMO.md`](DEMO.md): timed script with curl + live `EXPLAIN ANALYZE` (hit/miss service+level)
+- `scripts/explain-queries.sql` includes the matching `checkout`+`debug` plan for demos
+
+---
