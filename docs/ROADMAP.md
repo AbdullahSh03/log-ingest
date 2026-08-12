@@ -282,7 +282,7 @@ Not required. Optional operational counters deferred; Phase 17 proceeded without
 ## Phase 17 — Final load test
 
 **Status:** done  
-**Commit:** `test: record final load test results`
+**Commit:** `9291dff` `test: record final load test results`
 
 **Goal:** ~1M rows + ~15k logs/sec + queries + aggregation. Record p50/p95/p99, CPU, RAM, errors.
 
