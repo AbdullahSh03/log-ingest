@@ -298,7 +298,7 @@ Not required. Optional operational counters deferred; Phase 17 proceeded without
 ## Phase 18 — Demo
 
 **Status:** done  
-**Commit:** `docs: add five-minute demo walkthrough`
+**Commit:** `2b4a77b` `docs: add five-minute demo walkthrough`
 
 **Goal:** 5-minute walkthrough: what it is, architecture, schema, attributes, indexes, ingest, query, aggregate, retention, numbers. Be ready to run `EXPLAIN ANALYZE` live.
 
