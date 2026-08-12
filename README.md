@@ -168,7 +168,9 @@ Host: Windows 10, Docker Desktop, **uncapped** CPU/RAM. Optimistic vs a 1 CPU / 
 | COPY vs multi-row at batch 1000 | 59k/s vs 53k/s — **COPY wins** |
 | `service+level` HTTP p95 at 1M | 543 ms → **23 ms** after the composite index |
 | COPY while deleting 500k expired | 59k/s → 49k/s, 0 deadlocks |
-| Postgres RSS at 1M | ~434 MiB |
+| Final load seed 1M | **41.7k /s**, 0 errors |
+| Final load sustained ~15k/s + queries | **14.5k /s**, 0 errors; list p95 ≤ 8 ms |
+| Postgres RSS at 1.4M (after final load) | ~554 MiB |
 
 Reproduce:
 
@@ -179,6 +181,7 @@ npx tsx scripts/bench.ts 1000000
 npx tsx scripts/bench.ts 1000000 --skip-ingest
 npx tsx scripts/bench-insert.ts 100000 1000 --skip-one
 npx tsx scripts/bench-retention.ts 500000 200000 1000
+npx tsx scripts/final-load.ts
 ```
 
 ## Trade-offs

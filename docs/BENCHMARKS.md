@@ -161,6 +161,61 @@ Not adopted. An 18% ingest dip (59k → 49k/s) with zero lock waits does not jus
 
 **Decision:** keep batched `DELETE` at 1000 rows; `VACUUM (ANALYZE)` after a pass that deleted rows.
 
+## Phase 17 — final load test
+
+Reproduce:
+
+```bash
+docker compose up --build -d --wait
+npx tsx scripts/final-load.ts --target-rows 1000000 --rate 15000 --duration-sec 30 --query-samples 60
+```
+
+Host: Windows 10, Docker Desktop, **uncapped** CPU/RAM (optimistic vs 1 CPU / 1 GB). App image includes Phases 11–13 (`COPY` ingest, service/level index, retention VACUUM).
+
+### Seed to 1M
+
+| Metric | Value |
+| --- | ---: |
+| Accepted | 1,000,000 |
+| Rejected / HTTP errors | 0 / 0 |
+| Elapsed | 24.0 s |
+| Throughput | **41,692 /s** |
+
+### Sustained ingest (~15k/s target) + concurrent queries (30 s)
+
+Paced at 15k logs/s (`batch=500`) while two query workers cycle the Phase 10 shapes. `service+level` uses `checkout`+`debug` (a real matching pair under the composite index).
+
+| Metric | Value |
+| --- | ---: |
+| Accepted | 436,500 |
+| Rejected / HTTP errors | 0 / 0 |
+| Achieved rate | **14,539 /s** (96.9% of 15k under query load) |
+| Rows after | 1,436,500 |
+
+| Query (under load) | n | errors | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `GET /logs?limit=100` | 60 | 0 | 2.9 ms | 5.4 ms | 9.8 ms |
+| `service+level` (hit) | 60 | 0 | 3.4 ms | 8.1 ms | 11.1 ms |
+| `q=declined` | 60 | 0 | 3.7 ms | 5.9 ms | 10.8 ms |
+| `attr.user_id=42` | 60 | 0 | 46.6 ms | 55.7 ms | 94.3 ms |
+| `aggregate 1m` | 60 | 0 | 99.1 ms | 153.9 ms | 502.8 ms |
+| `aggregate group_by=service` | 61 | 0 | 263.3 ms | 344.8 ms | 578.8 ms |
+
+### Resources (`docker stats --no-stream`)
+
+| When | App | Postgres |
+| --- | --- | --- |
+| After 1M seed (idle) | 0.03% CPU, 103 MiB | 3% CPU, 193 MiB |
+| After sustained (1.44M rows) | ~0% CPU, 110 MiB | 0.3% CPU, **554 MiB** |
+
+### Verdict
+
+- Burst ingest is well above 15k/s.
+- Sustained ~15k/s holds with concurrent list/filter/aggregate traffic and **zero** errors.
+- List and `service+level` stay single-digit ms under load.
+- Attribute filters and full-window aggregates are the remaining cost; they still complete with no errors at 1.4M rows.
+- Postgres RAM at 1.4M (~554 MiB) would pressure a 1 GB eval box if shared with the app + OS cache.
+
 ## What the first implementation is
 
 - Ingest is not the current bottleneck on this host.

@@ -274,22 +274,29 @@ Frozen in [`DESIGN.md`](DESIGN.md):
 
 ## Phase 16 — Optional /metrics
 
-**Status:** next (optional, only after 1–15)
-
-Operational counters and durations. Not required.
+**Status:** skipped  
+Not required. Optional operational counters deferred; Phase 17 proceeded without them.
 
 ---
 
 ## Phase 17 — Final load test
 
-**Status:** pending
+**Status:** done  
+**Commit:** `test: record final load test results`
 
-~1M rows + ~15k logs/sec + queries + aggregation. Record p50/p95/p99, CPU, RAM, errors.
+**Goal:** ~1M rows + ~15k logs/sec + queries + aggregation. Record p50/p95/p99, CPU, RAM, errors.
+
+**Shipped:**
+
+- Harness: `scripts/final-load.ts` (seed 1M, sustain paced ingest, concurrent queries)
+- Seed: 1M accepted, 0 errors, **41.7k /s**
+- Sustained 30s under query load: **14.5k /s** (target 15k), 0 errors; list p95 ≤ 8 ms
+- Full tables in [`BENCHMARKS.md`](BENCHMARKS.md)
 
 ---
 
 ## Phase 18 — Demo
 
-**Status:** pending
+**Status:** next
 
 5-minute walkthrough: what it is, architecture, schema, attributes, indexes, ingest, query, aggregate, retention, numbers. Be ready to run `EXPLAIN ANALYZE` live.
