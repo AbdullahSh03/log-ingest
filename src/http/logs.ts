@@ -62,7 +62,7 @@ export function registerLogRoutes(app: FastifyInstance, pool: Pool): void {
 
 function toPublicLog(row: LogRow) {
   return {
-    id: row.id,
+    id: Number(row.id),
     timestamp: row.timestamp.toISOString(),
     level: row.level,
     service: row.service,

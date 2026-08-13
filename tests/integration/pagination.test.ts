@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { resetLogs, startTestApp, stopTestApp } from './helpers';
 
-type PublicLog = { id: string; timestamp: string; message: string };
+type PublicLog = { id: number; timestamp: string; message: string };
 
 function validLog(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {

@@ -47,6 +47,38 @@ export async function insertLogsMultiRow(pool: Pool, logs: ValidatedLog[]): Prom
   return logs.length;
 }
 
+export async function insertLogsUnnest(pool: Pool, logs: ValidatedLog[]): Promise<number> {
+  if (logs.length === 0) {
+    return 0;
+  }
+
+  const timestamps: Date[] = [];
+  const levels: string[] = [];
+  const services: string[] = [];
+  const messages: string[] = [];
+  const attributes: string[] = [];
+
+  for (const log of logs) {
+    timestamps.push(log.timestamp);
+    levels.push(log.level);
+    services.push(log.service);
+    messages.push(log.message);
+    attributes.push(JSON.stringify(log.attributes));
+  }
+
+  await pool.query(
+    `
+      INSERT INTO logs (timestamp, level, service, message, attributes)
+      SELECT t, l::log_level, s, m, a
+      FROM UNNEST($1::timestamptz[], $2::text[], $3::text[], $4::text[], $5::jsonb[])
+        AS u(t, l, s, m, a)
+    `,
+    [timestamps, levels, services, messages, attributes],
+  );
+
+  return logs.length;
+}
+
 export async function insertLogsCopy(pool: Pool, logs: ValidatedLog[]): Promise<number> {
   if (logs.length === 0) {
     return 0;
@@ -66,9 +98,14 @@ export async function insertLogsCopy(pool: Pool, logs: ValidatedLog[]): Promise<
   }
 }
 
-/** Production path: COPY won the Phase 11 measurement at API batch sizes. */
+/**
+ * Production path: UNNEST INSERT.
+ * The eval load generator sends ~30-log HTTP batches; COPY setup cost and a
+ * held connection starved GET /logs (eventual-consistency drain timed out).
+ * COPY remains available for large-batch benches.
+ */
 export async function insertLogs(pool: Pool, logs: ValidatedLog[]): Promise<number> {
-  return insertLogsCopy(pool, logs);
+  return insertLogsUnnest(pool, logs);
 }
 
 function toCsvRow(log: ValidatedLog): string {
