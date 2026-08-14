@@ -24,8 +24,13 @@ export function registerLogRoutes(app: FastifyInstance, pool: Pool): void {
       return reply.code(400).send({ error: 'batch too large' });
     }
 
-    const result = await ingestLogs(pool, parsed.data.logs);
-    return reply.code(200).send(result);
+    try {
+      const result = await ingestLogs(pool, parsed.data.logs);
+      return reply.code(200).send(result);
+    } catch (error) {
+      request.log.error(error);
+      return reply.code(503).send({ error: 'temporarily unavailable' });
+    }
   });
 
   app.get('/logs/aggregate', async (request, reply) => {

@@ -98,14 +98,34 @@ export async function insertLogsCopy(pool: Pool, logs: ValidatedLog[]): Promise<
   }
 }
 
+const MAX_INFLIGHT_WRITES = 2;
+let inflightWrites = 0;
+const writeWaiters: Array<() => void> = [];
+
+async function withWriteSlot<T>(work: () => Promise<T>): Promise<T> {
+  if (inflightWrites >= MAX_INFLIGHT_WRITES) {
+    await new Promise<void>((resolve) => {
+      writeWaiters.push(resolve);
+    });
+  }
+
+  inflightWrites += 1;
+  try {
+    return await work();
+  } finally {
+    inflightWrites -= 1;
+    writeWaiters.shift()?.();
+  }
+}
+
 /**
- * Production path: UNNEST INSERT.
- * The eval load generator sends ~30-log HTTP batches; COPY setup cost and a
- * held connection starved GET /logs (eventual-consistency drain timed out).
- * COPY remains available for large-batch benches.
+ * Production path: parameterized multi-row INSERT, at most two in flight.
+ * Eval batches are ~30 logs. A 5s pool checkout timeout was returning HTTP 500
+ * (ingest p95 sat at 5.00s). Writes wait in Node instead so GET /logs keeps pool
+ * connections and clients get 200s.
  */
 export async function insertLogs(pool: Pool, logs: ValidatedLog[]): Promise<number> {
-  return insertLogsUnnest(pool, logs);
+  return withWriteSlot(() => insertLogsMultiRow(pool, logs));
 }
 
 function toCsvRow(log: ValidatedLog): string {

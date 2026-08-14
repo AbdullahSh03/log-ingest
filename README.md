@@ -116,7 +116,7 @@ Query filter `attr.<path>` is a **text** lookup: `attributes #>> '{path}' = $val
 
 - Envelope errors (missing `logs`, not an array, more than 1000 entries, malformed JSON) → **400**, nothing stored.
 - Each entry is validated on its own. A mixed batch stores the valid rows and returns `{ index, reason }` for the rest.
-- Valid rows are written with a 5-parameter `UNNEST` `INSERT` (eval batches are ~30 logs; `COPY` held a connection and starved reads). One-by-one `INSERT` was ~146/s.
+- Valid rows are written with a multi-row `INSERT` (two in-flight writes max so queries keep pool connections). One-by-one `INSERT` was ~146/s.
 
 ## Query and cursors
 

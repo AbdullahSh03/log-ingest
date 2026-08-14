@@ -95,7 +95,7 @@ The HTTP process starts a background timer after the server is listening. Each p
 
 - Top-level body errors (missing `logs`, not an array, more than 1000 entries, malformed JSON) return **400** and store nothing
 - Each entry is validated independently
-- Valid rows are written with a 5-parameter `UNNEST` `INSERT` (the evaluation load generator sends ~30-log HTTP batches; `COPY` setup cost and a held connection starved reads). `COPY` remains for large-batch benches. One-by-one `INSERT` was ~200× slower and is not used.
+- Valid rows are written with a parameterized multi-row `INSERT`, capped at two in-flight writes so query connections are not starved. HTTP 500s under eval stress came from a 5s pool checkout timeout, not from Postgres rejecting rows.
 - Response: `{ "accepted": number, "rejected": [{ "index", "reason" }] }`
 
 Measured Phase 10 numbers live in [`BENCHMARKS.md`](BENCHMARKS.md). Do not treat them as the 1 CPU / 1 GB evaluation box.

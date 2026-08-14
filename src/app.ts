@@ -9,6 +9,13 @@ export function buildApp(pool: Pool, options: FastifyServerOptions = {}) {
     disableRequestLogging: true,
     ...options,
   });
+  app.setErrorHandler((error, request, reply) => {
+    request.log.error(error);
+    if (reply.sent) {
+      return;
+    }
+    return reply.code(503).send({ error: 'temporarily unavailable' });
+  });
   registerHealthRoutes(app, pool);
   registerLogRoutes(app, pool);
   return app;
